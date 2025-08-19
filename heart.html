@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星空背景动态爱心</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            border: 1px solid #333;
+        }
+        .title {
+            color: #ff69b4;
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #ffb6c1;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .instructions {
+            color: #ccc;
+            font-size: 18px;
+            text-align: center;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="title">Starry Heart</div>
+    <div class="subtitle">星空下的爱心</div>
+    <canvas id="heartCanvas" width="1000" height="700"></canvas>
+    <div class="instructions">
+        <p>按空格键重新生成粒子 | 按ESC键退出</p>
+    </div>
+
+    <script>
+        // 获取画布和上下文
+        const canvas = document.getElementById('heartCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 设置画布尺寸
+        const WIDTH = canvas.width;
+        const HEIGHT = canvas.height;
+
+        // 定义颜色
+        const BACKGROUND_COLOR = [0, 0, 0];
+        const STAR_COLORS = [[255, 255, 200], [200, 200, 255], [255, 255, 255]];
+        const HEART_COLORS = [
+            [255, 0, 0],
+            [255, 105, 180],
+            [255, 20, 147],
+            [255, 192, 203],
+            [220, 20, 60]
+        ];
+
+        // 星星类
+        class Star {
+            constructor() {
+                this.x = Math.random() * WIDTH;
+                this.y = Math.random() * HEIGHT;
+                this.color = STAR_COLORS[Math.floor(Math.random() * STAR_COLORS.length)];
+                this.size = 0.5 + Math.random() * 2.5;
+                this.brightness = 0.3 + Math.random() * 0.7;
+                this.twinkle_speed = 0.02 + Math.random() * 0.03;
+            }
+
+            update(time) {
+                this.brightness = 0.5 + 0.5 * Math.sin(time * this.twinkle_speed);
+            }
+
+            draw() {
+                const r = Math.floor(this.color[0] * this.brightness);
+                const g = Math.floor(this.color[1] * this.brightness);
+                const b = Math.floor(this.color[2] * this.brightness);
+                ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 粒子类
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.original_x = x;
+                this.original_y = y;
+                this.color = color;
+                this.size = 2 + Math.floor(Math.random() * 5);
+                this.speed = 0.5 + Math.random() * 2;
+                this.angle = Math.random() * Math.PI * 2;
+                this.distance = 5 + Math.random() * 35;
+                this.life = 80 + Math.floor(Math.random() * 71);
+            }
+
+            update(time) {
+                this.x = this.original_x + Math.sin(time * this.speed + this.angle) * this.distance;
+                this.y = this.original_y + Math.cos(time * this.speed + this.angle) * this.distance;
+                this.life -= 0.5;
+            }
+
+            draw() {
+                if (this.life > 0) {
+                    ctx.fillStyle = `rgb(${this.color[0]}, ${this.color[1]}, ${this.color[2]})`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // 生成爱心粒子
+        function generateHeartParticles() {
+            const particles = [];
+            const scale = 12;
+
+            // 生成爱心轮廓上的粒子
+            for (let i = 0; i < 360; i += 2) {
+                const angle = i * Math.PI / 180;
+                const x = scale * 16 * Math.pow(Math.sin(angle), 3);
+                const y = -scale * (13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle));
+
+                const adjustedX = x + WIDTH / 2;
+                const adjustedY = y + HEIGHT / 2 - 20;
+
+                const color = HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)];
+                particles.push(new Particle(adjustedX, adjustedY, color));
+            }
+
+            // 在爱心内部生成随机粒子
+            for (let i = 0; i < 300; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const radius = Math.random() * scale * 8;
+
+                let x = radius * Math.cos(angle);
+                let y = radius * Math.sin(angle);
+
+                if (Math.abs(x) < scale * 16 && Math.abs(y) < scale * 16) {
+                    x += WIDTH / 2 + (Math.random() * 60 - 30);
+                    y += HEIGHT / 2 - 20 + (Math.random() * 60 - 30);
+
+                    const color = HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)];
+                    particles.push(new Particle(x, y, color));
+                }
+            }
+
+            return particles;
+        }
+
+        // 创建星空
+        function createStars(count) {
+            const stars = [];
+            for (let i = 0; i < count; i++) {
+                stars.push(new Star());
+            }
+            return stars;
+        }
+
+        // 初始化
+        const stars = createStars(200);
+        let particles = generateHeartParticles();
+        let time = 0;
+
+        // 绘制文本
+        function drawText() {
+            ctx.font = 'bold 36px Arial';
+            ctx.fillStyle = 'rgb(255, 105, 180)';
+            const title = 'Starry Heart';
+            const titleWidth = ctx.measureText(title).width;
+            ctx.fillText(title, WIDTH / 2 - titleWidth / 2, 40);
+
+            ctx.font = '24px Arial';
+            ctx.fillStyle = 'rgb(255, 182, 193)';
+            const subtitle = '星空下的爱心';
+            const subtitleWidth = ctx.measureText(subtitle).width;
+            ctx.fillText(subtitle, WIDTH / 2 - subtitleWidth / 2, 90);
+
+            ctx.font = '18px Arial';
+            ctx.fillStyle = 'rgb(200, 200, 200)';
+            const hint1 = '按空格键重新生成粒子';
+            const hint2 = '按ESC键退出';
+            const hint1Width = ctx.measureText(hint1).width;
+            const hint2Width = ctx.measureText(hint2).width;
+            ctx.fillText(hint1, WIDTH / 2 - hint1Width / 2, HEIGHT - 60);
+            ctx.fillText(hint2, WIDTH / 2 - hint2Width / 2, HEIGHT - 30);
+        }
+
+        // 动画循环
+        function animate() {
+            // 清除画布
+            ctx.fillStyle = `rgb(${BACKGROUND_COLOR[0]}, ${BACKGROUND_COLOR[1]}, ${BACKGROUND_COLOR[2]})`;
+            ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+            // 更新时间
+            time += 0.05;
+
+            // 更新和绘制星空
+            stars.forEach(star => {
+                star.update(time);
+                star.draw();
+            });
+
+            // 更新和绘制粒子
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const particle = particles[i];
+                particle.update(time);
+                particle.draw();
+
+                // 移除生命周期结束的粒子
+                if (particle.life <= 0) {
+                    particles.splice(i, 1);
+                    // 添加新粒子以维持数量
+                    if (particles.length < 400) {
+                        const color = HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)];
+                        const x = WIDTH / 2 - 150 + Math.random() * 300;
+                        const y = HEIGHT / 2 - 150 + Math.random() * 250;
+                        particles.push(new Particle(x, y, color));
+                    }
+                }
+            }
+
+            // 绘制文本
+            drawText();
+
+            // 继续动画循环
+            requestAnimationFrame(animate);
+        }
+
+        // 键盘事件处理
+        document.addEventListener('keydown', (event) => {
+            if (event.code === 'Space') {
+                particles = generateHeartParticles();
+            } else if (event.code === 'Escape') {
+                // 在网页版本中，ESC键通常用于退出全屏等操作
+                // 这里可以添加其他功能
+            }
+        });
+
+        // 开始动画
+        animate();
+    </script>
+</body>
+</html>
